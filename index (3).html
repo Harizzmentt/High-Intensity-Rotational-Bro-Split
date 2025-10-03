@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>High-Intensity Rotational Bro Split</title>
+<meta name="description" content="High-Intensity Rotational Bro Split — rotating bro split workouts with AI coach & calendar." />
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07090b; --card:#0f1417; --muted:#9aa7b1; --accent:#00D1FF; --cta:#FF7A18;
+    --glass: rgba(255,255,255,0.03);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  html,body{height:100%; margin:0; background:linear-gradient(180deg,var(--bg),#081018); color:#dfeff6;}
+  *{box-sizing:border-box}
+  .app{max-width:1200px; margin:28px auto; padding:20px; display:grid; gap:20px; grid-template-columns:1fr 360px;}
+  header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .brand{display:flex; align-items:center; gap:12px}
+  .logo{width:56px; height:56px; display:grid; place-items:center; border-radius:12px; background:linear-gradient(135deg,#071018 0%, rgba(0,209,255,0.06) 100%); box-shadow:0 6px 30px rgba(0,209,255,0.04);}
+  .logo h1{margin:0; font-size:18px; font-weight:800; letter-spacing:-0.02em; color:var(--accent);}
+  h2{margin:0; font-size:18px}
+  .controls{display:flex; gap:8px; align-items:center}
+  button{background:linear-gradient(90deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:none; color:var(--muted); padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:600}
+  button.cta{background:linear-gradient(90deg,var(--cta),#ff9a4f); color:#071018; box-shadow:0 8px 30px rgba(255,122,24,0.12)}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:16px; padding:14px; box-shadow:0 8px 40px rgba(2,8,12,0.6)}
+  .muted{color:var(--muted)}
+  /* layout */
+  .left-col{display:grid; gap:18px}
+  .calendar{display:grid; grid-template-columns:repeat(7,1fr); gap:12px}
+  .day-card{padding:12px; border-radius:12px; min-height:86px; background:var(--card); display:flex; flex-direction:column; justify-content:space-between; gap:6px; transition:transform .12s, box-shadow .12s}
+  .day-card:hover{transform:translateY(-6px); box-shadow:0 18px 50px rgba(0,0,0,0.6)}
+  .day-top{display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .day-title{font-weight:700; color:#ffffff}
+  .day-sub{font-size:12px; color:var(--muted)}
+  .badge{padding:6px 8px; border-radius:8px; font-weight:700; font-size:12px; color:#071018; background:linear-gradient(90deg,var(--accent), #80f0ff); box-shadow:0 6px 20px rgba(0,209,255,0.06)}
+  .small{font-size:13px; color:var(--muted)}
+  .workout-preview{font-size:13px; color:var(--muted)}
+  .controls-row{display:flex; gap:8px; margin-top:8px}
+  .tiny{padding:6px 8px; font-size:13px; border-radius:8px}
+  .right-col{display:grid; gap:18px}
+  .stat-row{display:flex; gap:12px}
+  .stat{flex:1; padding:12px; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); text-align:center}
+  .list{display:flex; flex-direction:column; gap:8px}
+  .exercise{display:flex; justify-content:space-between; gap:12px; align-items:center; padding:8px; border-radius:10px; background:rgba(255,255,255,0.01)}
+  .exercise .meta{color:var(--muted); font-size:13px}
+  .modal-backdrop{position:fixed; inset:0; display:grid; place-items:center; background:linear-gradient(180deg, rgba(2,6,10,0.6), rgba(2,6,10,0.75)); z-index:60}
+  .modal{width:720px; max-width:94%; background:var(--card); border-radius:12px; padding:18px; box-shadow:0 30px 80px rgba(0,0,0,0.6)}
+  .row{display:flex; gap:12px; align-items:center}
+  input,select,textarea{background:rgba(255,255,255,0.01); color:#dfeff6; border:1px solid rgba(255,255,255,0.03); padding:10px 12px; border-radius:10px; width:100%}
+  label{font-size:13px; color:var(--muted); margin-bottom:6px; display:block}
+  .muted-note{font-size:13px; color:var(--muted); margin-top:8px}
+  .workout-mode{position:fixed; right:18px; bottom:18px; z-index:80}
+  .chip{padding:6px 8px; border-radius:999px; background:rgba(255,255,255,0.02); color:var(--muted); font-weight:600}
+  footer{grid-column:1/-1; text-align:center; color:var(--muted); font-size:13px; margin-top:6px}
+  @media (max-width:980px){ .app{grid-template-columns:1fr} .calendar{grid-template-columns:repeat(3,1fr)} .right-col{order:2} .left-col{order:1} }
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="High-Intensity Rotational Bro Split App">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><h1>HIR-BS</h1></div>
+      <div>
+        <div style="font-weight:800;font-size:16px">High-Intensity Rotational Bro Split</div>
+        <div class="muted" style="font-size:13px">Rotating bro split • Intensity-first • Machines & cables-focused</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="chip" id="cycleLabel">Cycle: Loading…</div>
+      <button id="openProfile" title="Profile & Preferences">Profile</button>
+      <button id="openAIModal" title="AI Coach / Offline Coach">AI Coach</button>
+      <button class="cta" id="startToday">Start Today</button>
+    </div>
+  </header>
+
+  <!-- Left column -->
+  <div class="left-col">
+    <section class="card" aria-labelledby="calendarHeading">
+      <h2 id="calendarHeading">Rotating Calendar — Week View</h2>
+      <div class="muted" id="weekRange" style="margin-bottom:8px">Dates</div>
+      <div class="calendar" id="calendarGrid" role="grid" aria-label="Training calendar"></div>
+      <div style="margin-top:12px; display:flex; gap:8px; align-items:center">
+        <button id="prevCycle">◀ Prev</button>
+        <button id="nextCycle">Next ▶</button>
+        <button id="rotateNow" class="tiny">Advance Cycle</button>
+        <div style="flex:1"></div>
+        <button id="exportCSV">Export History (CSV)</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="todayHeading">
+      <h2 id="todayHeading">Today's Workout</h2>
+      <div id="todayCard" style="margin-top:8px"></div>
+    </section>
+
+    <section class="card" aria-labelledby="sessionHeading">
+      <h2 id="sessionHeading">Session Mode</h2>
+      <div class="muted">Start a focused session to time rests, log weights and reps, and track failure sets.</div>
+      <div style="margin-top:10px" id="sessionControls">
+        <button id="openSession" class="cta">Open Workout Session</button>
+        <button id="pauseAll" style="margin-left:8px">Pause</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right column -->
+  <aside class="right-col">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <div><h2>Profile & Quick Stats</h2><div class="muted">Personalize your plan</div></div>
+        <div><button id="editProfile">Edit</button></div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="stat-row">
+          <div class="stat"><div class="muted">Completed / Week</div><div id="statCompleted" style="font-size:18px;font-weight:800">0</div></div>
+          <div class="stat"><div class="muted">Adherence</div><div id="statAdherence" style="font-size:18px;font-weight:800">0%</div></div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px">
+          <button id="viewHistory">View History</button>
+          <button id="clearData" style="background:rgba(255,0,0,0.07); color:#ff9a9a">Clear Data</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Upcoming</h2>
+      <div id="upcomingList" style="margin-top:8px" class="list"></div>
+    </div>
+
+    <div class="card" aria-labelledby="aiHeading">
+      <h2 id="aiHeading">AI Coach</h2>
+      <div class="muted">Enable AI Coach to get tailored workouts. Use offline fallback if you prefer privacy.</div>
+      <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+        <button id="toggleAICoach">Enable Offline Coach</button>
+        <button id="setAPIKey">Set OpenAI Key</button>
+      </div>
+      <div id="aiStatus" class="muted-note" style="margin-top:8px">Offline fallback enabled.</div>
+    </div>
+  </aside>
+
+  <footer class="muted">Built for high intensity — every set counts. Local-first demo — no server required.</footer>
+</div>
+
+<!-- Modals / Overlays (hidden initially) -->
+<div id="modalContainer" aria-hidden="true"></div>
+
+<!-- Template snippets & hidden elements -->
+<template id="dayCardTemplate">
+  <div class="day-card" draggable="false">
+    <div>
+      <div class="day-top">
+        <div><div class="day-title">Mon</div><div class="day-sub">Chest & Shoulders</div></div>
+        <div class="badge">Day</div>
+      </div>
+      <div class="workout-preview">Preview</div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <div class="small">Status</div>
+      <div style="display:flex; gap:6px">
+        <button class="tiny btn-open">Open</button>
+        <button class="tiny btn-skip">Skip</button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+/* ============================
+   High-Intensity Rotational Bro Split
+   Single-file app
+   - Copy into index.html
+   - No build required
+   ============================ */
+
+/* ---------- Data model & defaults ---------- */
+const DEFAULT_CYCLE = ["Chest & Shoulders", "Back & Rear Delts", "Arms (Biceps & Triceps)", "Legs", "Repeat Cycle (Chest/Back)", "Optional: Rest/Cardio"];
+const DEFAULT_PREFS = {
+  daysPerWeek: 6,
+  equipment: "machines",
+  cardio: "30min",
+  experience: "intermediate",
+  startDate: (new Date()).toISOString().slice(0,10),
+  rotateIndex: 0 // which item in cycle is day 1 this week
+};
+
+// Exercise library (sample)
+const EX_LIB = {
+  "Chest & Shoulders": [
+    {name:"Smith Machine Incline Press", type:"compound/machine", notes:"Top heavy incline press to emphasize upper chest"},
+    {name:"Machine Chest Press", type:"compound/machine"},
+    {name:"Cable Fly (High-to-Low)", type:"isolation"},
+    {name:"Machine Lateral Raise", type:"isolation"}
+  ],
+  "Back & Rear Delts": [
+    {name:"Seated Cable Row (neutral grip)", type:"compound/cable"},
+    {name:"Lat Pulldown (wide)", type:"compound/machine"},
+    {name:"Reverse Pec Deck (rear delts)", type:"isolation"},
+    {name:"Single-arm Cable Row", type:"isolation"}
+  ],
+  "Arms (Biceps & Triceps)": [
+    {name:"Machine Preacher Curl", type:"isolation"},
+    {name:"Rope Pressdown", type:"isolation"},
+    {name:"Incline Dumbbell Curl (light)", type:"isolation"},
+    {name:"Close-grip Machine Press", type:"compound/machine"}
+  ],
+  "Legs": [
+    {name:"Lying Leg Curls", type:"isolation"},
+    {name:"Leg Press (heavy top set)", type:"compound/machine"},
+    {name:"Smith Machine Squat (1 top heavy set)", type:"compound"},
+    {name:"Seated Leg Extension (pump)", type:"isolation"}
+  ],
+  "Optional: Rest/Cardio":[
+    {name:"Seated Bike", type:"cardio"}
+  ],
+  "Repeat Cycle (Chest/Back)":[
+    {name:"Choice: Chest or Back", type:"choice"}
+  ]
+};
+
+/* ---------- Storage helpers ---------- */
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+function load(key, fallback) {
+  const v = localStorage.getItem(key);
+  return v ? JSON.parse(v) : fallback;
+}
+
+/* ---------- App State ---------- */
+const state = {
+  prefs: load('hir_prefs', DEFAULT_PREFS),
+  cycle: load('hir_cycle', DEFAULT_CYCLE),
+  history: load('hir_history', []), // logged sessions
+  calendarStart: load('hir_cal_start', (new Date()).toISOString().slice(0,10)),
+  rotateIndex: load('hir_rotateIndex', DEFAULT_PREFS.rotateIndex),
+  openAIKey: load('hir_openai_key', null),
+  useOfflineCoach: load('hir_offline_coach', true)
+};
+
+/* ---------- Utilities ---------- */
+function formatDateISO(d) { return d.toISOString().slice(0,10); }
+function addDays(dateStr, days){
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + days);
+  return formatDateISO(d);
+}
+function prettyDate(dateStr){
+  const d = new Date(dateStr);
+  return d.toLocaleDateString(undefined, {weekday:'short', month:'short', day:'numeric'});
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+/* ---------- Calendar & Rotation Logic ---------- */
+/* The calendar shows a 7-day view with the rotating cycle applied.
+   The rotation advances when user clicks "Advance Cycle" or weekly as desired. */
+
+function getWeekDates(startISO) {
+  const start = new Date(startISO);
+  // compute start of week (Mon)
+  const day = start.getDay(); // 0 Sun .. 6 Sat
+  const diffToMon = (day === 0 ? -6 : 1 - day);
+  const mon = new Date(start);
+  mon.setDate(mon.getDate() + diffToMon);
+  const dates = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(mon); d.setDate(mon.getDate()+i);
+    dates.push(formatDateISO(d));
+  }
+  return dates;
+}
+
+function getCycleForDate(dateISO) {
+  // determine which cycle item applies for a given date
+  // We use rotateIndex and the date's offset from calendarStart to pick cycle entry
+  const start = new Date(state.calendarStart);
+  const cur = new Date(dateISO);
+  const diffDays = Math.floor((cur - start) / (24*3600*1000));
+  // rotate every workout day sequentially — here we maintain cycle index by number of training days since start (approx)
+  // For a simple approach, we'll map weekday offsets to rotation using rotateIndex + (i mod cycle.length)
+  // We'll use a running day index (diffDays) as driver:
+  const idx = ((state.rotateIndex + diffDays) % state.cycle.length + state.cycle.length) % state.cycle.length;
+  return state.cycle[idx];
+}
+
+/* ---------- Rendering ---------- */
+const calendarGrid = document.getElementById('calendarGrid');
+const cycleLabel = document.getElementById('cycleLabel');
+const weekRange = document.getElementById('weekRange');
+const todayCard = document.getElementById('todayCard');
+const upcomingList = document.getElementById('upcomingList');
+const statCompleted = document.getElementById('statCompleted');
+const statAdherence = document.getElementById('statAdherence');
+const aiStatus = document.getElementById('aiStatus');
+
+function renderApp(){
+  cycleLabel.textContent = `Cycle start idx: ${state.rotateIndex}`;
+  // week
+  const dates = getWeekDates(state.calendarStart);
+  weekRange.textContent = `${prettyDate(dates[0])} — ${prettyDate(dates[6])}`;
+  calendarGrid.innerHTML = '';
+  dates.forEach(d =>{
+    const tpl = document.getElementById('dayCardTemplate').content.cloneNode(true);
+    const el = tpl.querySelector('.day-card');
+    const dayTitle = el.querySelector('.day-title');
+    const daySub = el.querySelector('.day-sub');
+    const badge = el.querySelector('.badge');
+    const preview = el.querySelector('.workout-preview');
+    const status = el.querySelector('.small');
+    const openBtn = el.querySelector('.btn-open');
+    const skipBtn = el.querySelector('.btn-skip');
+
+    const cycleItem = getCycleForDate(d);
+    const dt = new Date(d);
+    const dayName = dt.toLocaleDateString(undefined, {weekday:'short'});
+    dayTitle.textContent = dayName;
+    daySub.textContent = cycleItem;
+    badge.textContent = dt.getDate();
+
+    const hist = state.history.find(h=>h.date===d);
+    if(hist){
+      status.textContent = hist.completed ? `Completed • ${hist.time || '—'}` : 'Logged';
+      el.style.border = '1px solid rgba(0,209,255,0.06)';
+    } else {
+      status.textContent = dt.toISOString().slice(0,10) === (new Date()).toISOString().slice(0,10) ? 'Today' : 'Planned';
+    }
+
+    // preview exercises
+    const exs = EX_LIB[cycleItem] || [{name:'Custom Workout'}];
+    preview.textContent = exs.slice(0,2).map(x=>x.name).join(' • ');
+
+    openBtn.addEventListener('click', ()=> openWorkoutModal(d, cycleItem));
+    skipBtn.addEventListener('click', ()=> promptSkipOrReschedule(d, cycleItem));
+    calendarGrid.appendChild(el);
+  });
+
+  // Today's card
+  const todayISO = formatDateISO(new Date());
+  const todaysCycle = getCycleForDate(todayISO);
+  renderTodayCard(todayISO, todaysCycle);
+
+  // upcoming: next 5 planned
+  renderUpcoming();
+
+  // stats
+  const last7 = getRecentHistory(7);
+  statCompleted.textContent = last7.filter(h=>h.completed).length;
+  const adherence = last7.length ? Math.round(100*(last7.filter(h=>h.completed).length / last7.length)) : 0;
+  statAdherence.textContent = adherence + '%';
+
+  aiStatus.textContent = state.useOfflineCoach ? 'Offline Coach enabled (local rules engine).' : (state.openAIKey ? 'OpenAI Coach enabled (key saved).' : 'OpenAI Coach disabled — set key to enable.');
+  saveAppState();
+}
+
+function renderTodayCard(dateISO, cycleItem){
+  const exPlan = generateWorkoutPlan(cycleItem, state.prefs);
+  const html = document.createElement('div');
+  html.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px">
+      <div>
+        <div style="font-size:16px;font-weight:800">${cycleItem}</div>
+        <div class="muted" style="margin-top:6px">Date: ${prettyDate(dateISO)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted">Est. time</div>
+        <div style="font-weight:800">~${exPlan.estimatedMinutes} min</div>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      ${exPlan.exercises.map(ex => `
+        <div class="exercise" role="article" aria-label="${ex.name}">
+          <div>
+            <div style="font-weight:700">${ex.name}</div>
+            <div class="meta">${ex.setsText} • ${ex.notes || ''}</div>
+          </div>
+          <div style="text-align:right"><div class="muted">${ex.type}</div></div>
+        </div>
+      `).join('')}
+    </div>
+    <div style="margin-top:10px; display:flex; gap:8px">
+      <button id="startWorkoutBtn" class="cta">Start Workout</button>
+      <button id="askAIDetail" >Ask AI to Customize</button>
+      <button id="rescheduleBtn">Reschedule</button>
+    </div>
+  `;
+  todayCard.innerHTML = '';
+  todayCard.appendChild(html);
+
+  document.getElementById('startWorkoutBtn').addEventListener('click', ()=> openSession(dateISO, cycleItem, exPlan));
+  document.getElementById('rescheduleBtn').addEventListener('click', ()=> promptReschedule(dateISO, cycleItem));
+  document.getElementById('askAIDetail').addEventListener('click', ()=> openAIModalFor(dateISO, cycleItem));
+}
+
+function renderUpcoming(){
+  upcomingList.innerHTML = '';
+  const start = new Date(state.calendarStart);
+  for(let i=0;i<10;i++){
+    const d = addDays(formatDateISO(start), i);
+    const cycleItem = getCycleForDate(d);
+    const el = document.createElement('div');
+    el.className = 'exercise';
+    el.innerHTML = `<div><div style="font-weight:700">${prettyDate(d)}</div><div class="meta">${cycleItem}</div></div>
+                    <div style="text-align:right"><button class="tiny" data-d="${d}">Open</button></div>`;
+    const btn = el.querySelector('button');
+    btn.addEventListener('click', ()=> openWorkoutModal(d, cycleItem));
+    upcomingList.appendChild(el);
+  }
+}
+
+/* ---------- Workout generator (offline rules engine) ---------- */
+/* Generates a plan following your description:
+   - intensity-first
+   - machine/cable preference
+   - ~8-12 working sets per bodypart
+   - includes one heavy top set for legs compound
+   - optional cardio
+*/
+
+function generateWorkoutPlan(cycleItem, prefs){
+  const exercises = (EX_LIB[cycleItem] || [{name:cycleItem, type:'misc'}]).map(e=>{
+    const setsText = e.type && e.type.includes('compound') ? 'Warmup 2x + 1-2 working sets' : '3-4 working sets';
+    const notes = e.notes || (e.type && e.type.includes('isolation') ? 'Focus slow negatives and strict form — aim for near-failure last set' : '');
+    return {
+      name: e.name,
+      type: e.type || 'general',
+      setsText,
+      notes
+    };
+  });
+
+  // massage to ensure intensity and sets counts
+  // aim for 8-12 working sets per bodypart — if there are 3 exercises, give 3-4 working sets each for main muscles
+  if(cycleItem.includes('Chest')){
+    // emphasise incline + lateral raises
+    const plan = [
+      {name:'Bike warmup', type:'cardio', setsText:'5-10 min', notes:'Light warmup'},
+      {name:'Smith Machine Incline Press', type:'compound/machine', setsText:'Top set 1x6-8 to failure + 2 backoff 8-10', notes:'Take top heavy set to failure; controlled 3s eccentrics'},
+      {name:'Machine Chest Press', type:'compound/machine', setsText:'3 sets x 8-10 (last set near failure)', notes:''},
+      {name:'Cable Fly (high-to-low)', type:'isolation', setsText:'3 sets x 10-12 (finish with partials)', notes:'Use drop or partials on last set'},
+      {name:'Machine Lateral Raise', type:'isolation', setsText:'3-4 sets x 10-12 (last set partials)', notes:'Prioritize side delts'},
+      {name:'Seated Bike (optional)', type:'cardio', setsText:prefs.cardio, notes:'30-60 min if cutting'}
+    ];
+    return {exercises: plan, estimatedMinutes: 60};
+  }
+
+  if(cycleItem.includes('Back')){
+    const plan = [
+      {name:'Bike warmup', type:'cardio', setsText:'5-10 min'},
+      {name:'Lat Pulldown (wide)', type:'compound/machine', setsText:'3 working sets x 6-10 (last at failure)', notes:'Heavy top set encouraged'},
+      {name:'Seated Cable Row', type:'compound/cable', setsText:'3 sets x 8-10'},
+      {name:'Reverse Pec Deck', type:'isolation', setsText:'3-4 sets x 10-12', notes:'Emphasize rear delts'},
+      {name:'Single-arm Cable Row', type:'isolation', setsText:'3 sets x 8-12 (slow negatives)'},
+      {name:'Seated Bike (optional)', type:'cardio', setsText:prefs.cardio}
+    ];
+    return {exercises: plan, estimatedMinutes: 60};
+  }
+
+  if(cycleItem.includes('Arms')){
+    const plan = [
+      {name:'Bike warmup', type:'cardio', setsText:'5-10 min'},
+      {name:'Machine Preacher Curl', type:'isolation', setsText:'4 sets x 8-12 (last set partials)'},
+      {name:'Rope Pressdown', type:'isolation', setsText:'4 sets x 8-12 (last set to failure)'},
+      {name:'Incline Dumbbell Curl (light)', type:'isolation', setsText:'3 sets x 10-12'},
+      {name:'Close-grip Machine Press', type:'compound/machine', setsText:'3 sets x 6-8 (heavy top set)'},
+      {name:'Optional Finisher: cable superset', type:'finisher', setsText:'3 rounds'}
+    ];
+    return {exercises: plan, estimatedMinutes:45};
+  }
+
+  if(cycleItem.includes('Legs')){
+    const plan = [
+      {name:'Bike warmup', type:'cardio', setsText:'10 min'},
+      {name:'Lying Leg Curls', type:'isolation', setsText:'4 sets x 8-12'},
+      {name:'Leg Press (heavy top set)', type:'compound/machine', setsText:'1 top heavy set x 6-8 to failure + 2 backoff 10-12', notes:'One heavy top set then machine work'},
+      {name:'Smith Machine Squat (single heavy top set)', type:'compound', setsText:'1 heavy top set + assistance sets'},
+      {name:'Seated Leg Extension', type:'isolation', setsText:'3 sets x 12-15 for pump'},
+      {name:'Optional: short bike', type:'cardio', setsText:'15-30 min'}
+    ];
+    return {exercises: plan, estimatedMinutes:60};
+  }
+
+  // fallback (rest/cardio)
+  return {exercises: [{name:'Seated Bike', type:'cardio', setsText: prefs.cardio}], estimatedMinutes: parseInt(prefs.cardio) || 30};
+}
+
+/* ---------- AI Coach integration ---------- */
+/* Two modes:
+   1) Offline fallback (we use generateWorkoutPlan)
+   2) OpenAI Chat call (if user supplies key)
+   A minimal example of client-side call is included, but for production do server-side.
+*/
+async function askOpenAIForPlan(dateISO, cycleItem, prefs, userPrompt='') {
+  if(!state.openAIKey) throw new Error('No OpenAI key set.');
+  const system = `You are a concise, safety-aware high-intensity bodybuilding coach. The user follows the "High-Intensity Rotational Bro Split": sets to near failure, heavy machine/cable emphasis, 8-12 working sets per bodypart. Provide warmup, 3-4 primary exercises with sets/reps, 1-2 finishers, cardio suggestion, form cues, time estimate. Keep output JSON with keys: warmup, exercises([{name, sets, reps, notes}]), cardio, cues[], timeMinutes, motivation.`;
+  const user = `User prefs: ${JSON.stringify(prefs)}. Today: ${cycleItem} (${dateISO}). Extra: ${userPrompt}`;
+  const payload = {
+    model: "gpt-4o-mini", // placeholder - adjust to what you have access to
+    messages: [{role:'system', content: system},{role:'user', content: user}],
+    max_tokens: 700,
+    temperature: 0.2
+  };
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.openAIKey}`},
+    body:JSON.stringify(payload)
+  });
+  if(!resp.ok) {
+    const text = await resp.text();
+    throw new Error('OpenAI error: ' + text);
+  }
+  const data = await resp.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+/* ---------- Modals & interactions ---------- */
+const modalContainer = document.getElementById('modalContainer');
+
+function closeModal(){
+  modalContainer.innerHTML = ''; modalContainer.setAttribute('aria-hidden','true');
+}
+
+function openWorkoutModal(dateISO, cycleItem){
+  const exPlan = generateWorkoutPlan(cycleItem, state.prefs);
+  const html = `
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal" role="document" aria-label="Workout details">
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <div><h2>${cycleItem} — ${prettyDate(dateISO)}</h2><div class="muted">Rotate index: ${state.rotateIndex}</div></div>
+          <div><button id="closeModalBtn">Close</button></div>
+        </div>
+        <div style="margin-top:12px">
+          ${exPlan.exercises.map(e=>`<div style="margin-bottom:8px"><div style="font-weight:700">${e.name}</div><div class="muted">${e.setsText} ${e.notes ? '• ' + e.notes : ''}</div></div>`).join('')}
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px">
+          <button id="openSessionBtn" class="cta">Start Session</button>
+          <button id="rescheduleThis">Reschedule</button>
+          <button id="skipThis">Skip</button>
+        </div>
+      </div>
+    </div>
+  `;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+  document.getElementById('openSessionBtn').addEventListener('click', ()=>{ closeModal(); openSession(dateISO, cycleItem, exPlan); });
+  document.getElementById('rescheduleThis').addEventListener('click', ()=>{ promptReschedule(dateISO, cycleItem); });
+  document.getElementById('skipThis').addEventListener('click', ()=>{ promptSkipOrReschedule(dateISO, cycleItem); });
+}
+
+function promptSkipOrReschedule(dateISO, cycleItem){
+  const html = `
+  <div class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2>Missed: ${cycleItem} • ${prettyDate(dateISO)}</h2>
+      <div class="muted">Choose what to do with the missed day.</div>
+      <div style="margin-top:12px; display:flex; gap:8px">
+        <button id="confirmSkip" class="tiny">Skip (mark skipped)</button>
+        <button id="confirmRes" class="tiny">Reschedule</button>
+        <button id="autoAppend" class="tiny">Auto-append to end of cycle</button>
+        <button id="closeX" style="margin-left:auto">Cancel</button>
+      </div>
+    </div>
+  </div>`;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('closeX').addEventListener('click', closeModal);
+  document.getElementById('confirmSkip').addEventListener('click', ()=>{
+    state.history.push({id:uid(), date:dateISO, cycle:cycleItem, completed:false, skipped:true});
+    saveAppState(); closeModal(); renderApp();
+  });
+  document.getElementById('confirmRes').addEventListener('click', ()=> {
+    closeModal(); promptReschedule(dateISO, cycleItem);
+  });
+  document.getElementById('autoAppend').addEventListener('click', ()=> {
+    // append by shifting rotateIndex forward so this day will be scheduled at end (simple)
+    state.rotateIndex = (state.rotateIndex + 1) % state.cycle.length;
+    saveAppState(); closeModal(); renderApp();
+  });
+}
+
+function promptReschedule(dateISO, cycleItem){
+  const html = `
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal">
+        <h2>Reschedule ${cycleItem} • ${prettyDate(dateISO)}</h2>
+        <label for="newDate">Choose a new date</label>
+        <input id="newDate" type="date" value="${formatDateISO(new Date())}" />
+        <div style="margin-top:12px; display:flex; gap:8px">
+          <button id="doResched" class="cta">Reschedule</button>
+          <button id="cancelRes">Cancel</button>
+        </div>
+      </div>
+    </div>
+  `;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('cancelRes').addEventListener('click', closeModal);
+  document.getElementById('doResched').addEventListener('click', ()=>{
+    const newDate = document.getElementById('newDate').value;
+    if(!newDate){ alert('Pick a date'); return; }
+    // Mark original date as skipped and insert a new scheduled entry in history with rescheduled mapping
+    state.history.push({id:uid(), date:dateISO, cycle:cycleItem, completed:false, rescheduledTo:newDate});
+    // Create a pseudo-event on newDate by adding a history entry with rescheduledFrom reference
+    state.history.push({id:uid(), date:newDate, cycle:cycleItem, completed:false, rescheduledFrom:dateISO});
+    saveAppState(); closeModal(); renderApp();
+  });
+}
+
+/* ---------- Session mode (log sets, timers) ---------- */
+function openSession(dateISO, cycleItem, exPlan){
+  const sessionId = uid();
+  const html = `
+    <div class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal" style="max-width:820px">
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <div><h2>Session • ${cycleItem} • ${prettyDate(dateISO)}</h2><div class="muted">Log sets and rest times</div></div>
+          <div><button id="closeSess">Close</button></div>
+        </div>
+        <div style="margin-top:10px">
+          <label>Notes</label>
+          <textarea id="sessNotes" rows="2" placeholder="Optional notes"></textarea>
+        </div>
+        <div style="margin-top:12px">
+          ${exPlan.exercises.map((ex, i)=>`
+            <div style="margin-bottom:10px; padding:8px; border-radius:10px; background:rgba(255,255,255,0.01)">
+              <div style="display:flex; justify-content:space-between; align-items:center">
+                <div><div style="font-weight:700">${ex.name}</div><div class="muted">${ex.setsText}</div></div>
+                <div><button class="tiny startTimer" data-ex="${i}">Start Rest</button></div>
+              </div>
+              <div style="margin-top:8px; display:flex; gap:8px; align-items:center">
+                <label style="width:56px">Set</label>
+                <input type="number" class="setReps" placeholder="Reps" style="width:90px" />
+                <input type="number" class="setWeight" placeholder="Weight" style="width:110px" />
+                <button class="tiny logSet" data-ex="${i}">Log Set</button>
+                <div class="muted" style="margin-left:auto">Logged: <span class="loggedCount">0</span></div>
+              </div>
+              <div class="muted" style="margin-top:8px; font-size:13px">${ex.notes || ''}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px">
+          <button id="finishSession" class="cta">Finish & Save Session</button>
+          <button id="discardSession">Discard</button>
+        </div>
+      </div>
+    </div>
+  `;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('closeSess').addEventListener('click', closeModal);
+  document.querySelectorAll('.logSet').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      const idx = +btn.dataset.ex;
+      const container = btn.closest('div').closest('.modal').querySelectorAll('.logSet')[idx].closest('div');
+      const reps = container.querySelector('.setReps').value || 0;
+      const weight = container.querySelector('.setWeight').value || 0;
+      // save to ephemeral session object in DOM
+      const lc = container.querySelector('.loggedCount');
+      lc.textContent = (+lc.textContent) + 1;
+      // attach to dataset
+      if(!container.dataset.logged) container.dataset.logged = JSON.stringify([]);
+      const arr = JSON.parse(container.dataset.logged || '[]');
+      arr.push({reps:+reps, weight:+weight, time: new Date().toISOString()});
+      container.dataset.logged = JSON.stringify(arr);
+    });
+  });
+
+  document.querySelectorAll('.startTimer').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const secs = prompt('Rest timer seconds (e.g., 90)', '90');
+      if(!secs) return;
+      let remaining = +secs;
+      btn.textContent = `Rest: ${remaining}s`;
+      const int = setInterval(()=>{
+        remaining--;
+        btn.textContent = `Rest: ${remaining}s`;
+        if(remaining<=0){ clearInterval(int); btn.textContent = 'Start Rest'; }
+      }, 1000);
+    });
+  });
+
+  document.getElementById('finishSession').addEventListener('click', ()=>{
+    // gather logs from each exercise container
+    const logged = [];
+    const containers = modalContainer.querySelectorAll('.modal > div')[2].querySelectorAll('div[style*="margin-bottom"]'); // approximate
+    // simpler: look for elements with dataset.logged
+    modalContainer.querySelectorAll('[data-logged]').forEach((c,i)=>{
+      const arr = JSON.parse(c.dataset.logged || '[]');
+      if(arr.length) logged.push({exerciseIndex:i, logs:arr});
+    });
+    const notes = document.getElementById('sessNotes').value;
+    state.history.push({id:sessionId, date:dateISO, cycle:cycleItem, completed:true, notes, logs:logged, time:new Date().toLocaleTimeString()});
+    saveAppState();
+    alert('Session saved locally.');
+    closeModal(); renderApp();
+  });
+
+  document.getElementById('discardSession').addEventListener('click', ()=>{
+    if(confirm('Discard session?')) { closeModal(); }
+  });
+}
+
+/* ---------- Profile modal ---------- */
+function openProfileModal(){
+  const p = state.prefs;
+  const html = `
+  <div class="modal-backdrop" role="dialog"><div class="modal">
+    <h2>Profile & Preferences</h2>
+    <label>Days per week</label>
+    <select id="prefDays"><option ${p.daysPerWeek===6?'selected':''}>6</option><option ${p.daysPerWeek===5?'selected':''}>5</option><option ${p.daysPerWeek===4?'selected':''}>4</option></select>
+    <label>Equipment preference</label>
+    <select id="prefEq"><option ${p.equipment==='machines'?'selected':''}>machines</option><option ${p.equipment==='free'?'selected':''}>free</option><option ${p.equipment==='mixed'?'selected':''}>mixed</option></select>
+    <label>Cardio</label>
+    <input id="prefCardio" placeholder="e.g., 30min" value="${p.cardio}"/>
+    <label>Experience</label>
+    <select id="prefExp"><option ${p.experience==='beginner'?'selected':''}>beginner</option><option ${p.experience==='intermediate'?'selected':''}>intermediate</option><option ${p.experience==='advanced'?'selected':''}>advanced</option></select>
+    <div style="margin-top:12px; display:flex; gap:8px">
+      <button id="saveProfile" class="cta">Save</button>
+      <button id="cancelProfile">Cancel</button>
+    </div>
+  </div></div>`;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('cancelProfile').addEventListener('click', closeModal);
+  document.getElementById('saveProfile').addEventListener('click', ()=>{
+    state.prefs.daysPerWeek = +document.getElementById('prefDays').value;
+    state.prefs.equipment = document.getElementById('prefEq').value;
+    state.prefs.cardio = document.getElementById('prefCardio').value;
+    state.prefs.experience = document.getElementById('prefExp').value;
+    saveAppState();
+    closeModal(); renderApp();
+  });
+}
+
+/* ---------- AI Modal ---------- */
+function openAIModalFor(dateISO, cycleItem){
+  // user asked for AI to customize
+  const html = `
+  <div class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center">
+        <div><h2>AI Coach — Customize</h2><div class="muted">${cycleItem} • ${prettyDate(dateISO)}</div></div>
+        <div><button id="closeAIM">Close</button></div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Quick request (e.g., "shorten to 45 minutes" / "more machine isolation")</label>
+        <input id="aiRequest" placeholder="e.g., 'shorten to 45m and add more machine isolation'"/>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px">
+        <button id="runOpenAI" class="cta">Run Coach (OpenAI)</button>
+        <button id="runOffline">Use Offline Coach</button>
+      </div>
+      <div id="aiResult" style="margin-top:12px"></div>
+    </div>
+  </div>`;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('closeAIM').addEventListener('click', closeModal);
+  document.getElementById('runOffline').addEventListener('click', ()=>{
+    const req = document.getElementById('aiRequest').value || '';
+    const plan = generateWorkoutPlan(cycleItem, state.prefs);
+    // if user requested shorter, trim
+    const r = {note:req, plan};
+    document.getElementById('aiResult').innerHTML = `<pre style="white-space:pre-wrap">${JSON.stringify(r,null,2)}</pre>`;
+  });
+  document.getElementById('runOpenAI').addEventListener('click', async ()=>{
+    const req = document.getElementById('aiRequest').value || '';
+    if(!state.openAIKey){ alert('No API key set. Use offline coach or set OpenAI key.'); return; }
+    document.getElementById('aiResult').textContent = 'Calling OpenAI...';
+    try{
+      const resp = await askOpenAIForPlan(dateISO, cycleItem, state.prefs, req);
+      document.getElementById('aiResult').innerHTML = `<pre style="white-space:pre-wrap">${resp}</pre>`;
+    }catch(e){
+      document.getElementById('aiResult').textContent = 'OpenAI error: ' + (e.message||e);
+    }
+  });
+}
+
+/* ---------- Save/Load ---------- */
+function saveAppState(){
+  save('hir_prefs', state.prefs);
+  save('hir_cycle', state.cycle);
+  save('hir_history', state.history);
+  save('hir_cal_start', state.calendarStart);
+  save('hir_rotateIndex', state.rotateIndex);
+  save('hir_openai_key', state.openAIKey);
+  save('hir_offline_coach', state.useOfflineCoach);
+}
+
+function getRecentHistory(days){
+  const today = new Date();
+  const res = state.history.filter(h=>{
+    const d = new Date(h.date);
+    const diff = Math.floor((today - d)/(24*3600*1000));
+    return diff < days;
+  });
+  return res;
+}
+
+/* ---------- Export CSV ---------- */
+function exportCSV(){
+  const rows = [['date','cycle','completed','skipped','notes']];
+  state.history.forEach(h=>{
+    rows.push([h.date, h.cycle, h.completed?1:0, h.skipped?1:0, (h.notes||'').replace(/\n/g,' ')]);
+  });
+  const csv = rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'hir_history.csv'; document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- Event wiring ---------- */
+document.getElementById('nextCycle').addEventListener('click', ()=>{
+  // advance calendarStart by 7 days
+  state.calendarStart = addDays(state.calendarStart, 7);
+  renderApp();
+});
+document.getElementById('prevCycle').addEventListener('click', ()=>{
+  state.calendarStart = addDays(state.calendarStart, -7);
+  renderApp();
+});
+document.getElementById('rotateNow').addEventListener('click', ()=>{
+  state.rotateIndex = (state.rotateIndex + 1) % state.cycle.length;
+  renderApp();
+});
+document.getElementById('openProfile').addEventListener('click', openProfileModal);
+document.getElementById('editProfile').addEventListener('click', openProfileModal);
+document.getElementById('openAIModal').addEventListener('click', ()=> openAIModalFor(formatDateISO(new Date()), getCycleForDate(formatDateISO(new Date()))));
+document.getElementById('startToday').addEventListener('click', ()=> {
+  const todayISO = formatDateISO(new Date());
+  openSession(todayISO, getCycleForDate(todayISO), generateWorkoutPlan(getCycleForDate(todayISO), state.prefs));
+});
+document.getElementById('openSession').addEventListener('click', ()=> {
+  const todayISO = formatDateISO(new Date());
+  openSession(todayISO, getCycleForDate(todayISO), generateWorkoutPlan(getCycleForDate(todayISO), state.prefs));
+});
+document.getElementById('exportCSV').addEventListener('click', exportCSV);
+document.getElementById('viewHistory').addEventListener('click', ()=> {
+  const html = `
+    <div class="modal-backdrop" role="dialog"><div class="modal">
+      <h2>History</h2>
+      <div style="max-height:360px; overflow:auto; margin-top:10px">
+        ${state.history.slice().reverse().map(h=>`<div style="padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);margin-bottom:8px">
+          <div style="display:flex; justify-content:space-between"><div style="font-weight:700">${prettyDate(h.date)}</div><div class="muted">${h.cycle}</div></div>
+          <div class="muted">${h.completed ? 'Completed' : (h.skipped ? 'Skipped' : 'Planned')}</div>
+          <div class="muted">${h.notes || ''}</div>
+        </div>`).join('')}
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px"><button id="closeHist">Close</button></div>
+    </div></div>`;
+  modalContainer.innerHTML = html; modalContainer.setAttribute('aria-hidden','false');
+  document.getElementById('closeHist').addEventListener('click', closeModal);
+});
+document.getElementById('clearData').addEventListener('click', ()=>{
+  if(confirm('Clear all local data?')) { localStorage.clear(); location.reload(); }
+});
+document.getElementById('setAPIKey').addEventListener('click', ()=>{
+  const key = prompt('Paste your OpenAI API key here (sk-...) - note: stored locally in your browser. Leave empty to remove.');
+  if(key === null) return;
+  state.openAIKey = key ? key.trim() : null;
+  saveAppState(); renderApp();
+});
+document.getElementById('toggleAICoach').addEventListener('click', ()=>{
+  state.useOfflineCoach = !state.useOfflineCoach;
+  saveAppState(); renderApp();
+});
+document.getElementById('startWorkoutBtn')?.addEventListener('click', ()=> {}); // safe no-op
+
+// keyboard: open ai modal with A
+document.addEventListener('keydown', (e)=>{
+  if(e.key==='a' && (e.ctrlKey||e.metaKey)){ openAIModalFor(formatDateISO(new Date()), getCycleForDate(formatDateISO(new Date()))); }
+});
+
+/* ---------- Initialization ---------- */
+function init(){
+  // ensure some defaults
+  if(!Array.isArray(state.cycle) || state.cycle.length===0) state.cycle = DEFAULT_CYCLE;
+  if(!state.prefs) state.prefs = DEFAULT_PREFS;
+  renderApp();
+}
+init();
+
+/* ---------- End of app ---------- */
+</script>
+</body>
+</html>
